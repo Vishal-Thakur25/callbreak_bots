@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Call Break Bot</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+        .game-container {
+            background: #1e293b;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .hand {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin: 10px 0;
+        }
+        .card {
+            background: white;
+            color: black;
+            padding: 8px 12px;
+            border-radius: 5px;
+            font-weight: bold;
+            min-width: 30px;
+            text-align: center;
+        }
+        .card.spade { color: #000; }
+        .card.heart { color: #dc2626; }
+        .card.diamond { color: #dc2626; }
+        .card.club { color: #000; }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #2563eb;
+        }
+        .bid-display {
+            font-size: 24px;
+            font-weight: bold;
+            color: #10b981;
+            margin: 10px 0;
+        }
+        .round-info {
+            background: #374151;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+        select {
+            background: #374151;
+            color: #e2e8f0;
+            border: 1px solid #4b5563;
+            padding: 5px 10px;
+            border-radius: 5px;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎮 Call Break Bot</h1>
+    
+    <div class="game-container">
+        <div class="round-info">
+            <h3 id="roundTitle">Round 1</h3>
+            <div>
+                <label for="botLevel">Bot Difficulty: </label>
+                <select id="botLevel" onchange="updateBotLevel()">
+                    <option value="easy">Easy (Random)</option>
+                    <option value="medium" selected>Medium (Smart)</option>
+                    <option value="hard">Hard (Aggressive)</option>
+                </select>
+            </div>
+        </div>
+        
+        <div>
+            <h4>Bot's Hand:</h4>
+            <div class="hand" id="botHand"></div>
+        </div>
+        
+        <div class="bid-display">
+            Bot's Bid: <span id="botBid">-</span>
+        </div>
+        
+        <button onclick="playNewRound()">New Round</button>
+        <button onclick="playMultipleRounds()">Play 5 Rounds</button>
+    </div>
+    
+    <div id="results"></div>
+
+    <script src="bot.js"></script>
+    <script>
+        let currentRound = 1;
+        let botDifficulty = 'medium';
+        
+        function updateBotLevel() {
+            botDifficulty = document.getElementById('botLevel').value;
+        }
+
+        function displayHand(cards, containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            
+            cards.forEach(card => {
+                const cardElement = document.createElement('div');
+                cardElement.className = `card ${getSuitClass(card.suit)}`;
+                cardElement.textContent = `${card.rank}${card.suit}`;
+                container.appendChild(cardElement);
+            });
+        }
+
+        function getSuitClass(suit) {
+            const suitMap = {
+                'S': 'spade',
+                'H': 'heart', 
+                'D': 'diamond',
+                'C': 'club'
+            };
+            return suitMap[suit] || '';
+        }
+
+        function playNewRound() {
+            const botHand = generateBotHand(botDifficulty);
+            const bid = getBotBid(botHand, botDifficulty);
+            
+            document.getElementById('roundTitle').textContent = `Round ${currentRound}`;
+            displayHand(botHand, 'botHand');
+            document.getElementById('botBid').textContent = bid;
+            
+            currentRound++;
+        }
+
+        function playMultipleRounds() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = `<h3>Multiple Rounds Results (${botDifficulty.toUpperCase()} Bot):</h3>`;
+            
+            for (let i = 1; i <= 5; i++) {
+                const botHand = generateBotHand(botDifficulty);
+                const bid = getBotBid(botHand, botDifficulty);
+                
+                const roundDiv = document.createElement('div');
+                roundDiv.className = 'game-container';
+                roundDiv.innerHTML = `
+                    <h4>Round ${i}</h4>
+                    <div class="hand" id="round${i}Hand"></div>
+                    <div>Bid: <strong>${bid}</strong></div>
+                `;
+                resultsDiv.appendChild(roundDiv);
+                
+                displayHand(botHand, `round${i}Hand`);
+            }
+        }
+
+        // Initialize first round
+        playNewRound();
+    </script>
+</body>
+</html>

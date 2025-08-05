@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Call Break - 2 Player Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(45deg, #3b82f6, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        .game-container {
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        .game-info {
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            text-align: center;
+        }
+        .round-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .score {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #10b981;
+            text-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+        }
+        .players {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-bottom: 30px;
+        }
+        .player {
+            background: rgba(55, 65, 81, 0.6);
+            border-radius: 16px;
+            padding: 25px;
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            backdrop-filter: blur(5px);
+        }
+        .player h3 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: #e2e8f0;
+            text-align: center;
+        }
+        .hand {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            min-height: 120px;
+            margin: 15px 0;
+        }
+        .card {
+            width: 50px;
+            height: 70px;
+            background: linear-gradient(145deg, #ffffff, #f1f5f9);
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+        }
+        .card.selected {
+            transform: translateY(-10px);
+            background: linear-gradient(145deg, #fbbf24, #f59e0b);
+            border-color: #d97706;
+            box-shadow: 0 12px 30px rgba(251, 191, 36, 0.4);
+        }
+        .card.spade { color: #1f2937; }
+        .card.heart { color: #dc2626; }
+        .card.diamond { color: #dc2626; }
+        .card.club { color: #1f2937; }
+        button {
+            background: linear-gradient(145deg, #3b82f6, #2563eb);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+            margin: 5px;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(59, 130, 246, 0.4);
+        }
+        button:disabled {
+            background: #6b7280;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .bid-input {
+            background: rgba(55, 65, 81, 0.8);
+            color: #f8fafc;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            padding: 10px;
+            border-radius: 6px;
+            width: 70px;
+            text-align: center;
+            font-size: 1rem;
+            margin: 0 10px;
+        }
+        select {
+            background: rgba(55, 65, 81, 0.8);
+            color: #f8fafc;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-left: 10px;
+        }
+        .trick-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 8px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+        .trick-table th {
+            background: rgba(55, 65, 81, 0.8);
+            padding: 12px;
+            font-weight: 600;
+            color: #f1f5f9;
+        }
+        .trick-table td {
+            padding: 10px;
+            text-align: center;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+        }
+        .trick-table .winner {
+            font-weight: 600;
+            color: #10b981;
+        }
+        .trick-area {
+            background: rgba(15, 23, 42, 0.8);
+            border: 2px dashed rgba(148, 163, 184, 0.3);
+            border-radius: 16px;
+            padding: 40px;
+            margin: 20px 0;
+            min-height: 150px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 40px;
+            position: relative;
+        }
+        .played-card {
+            width: 60px;
+            height: 85px;
+            background: linear-gradient(145deg, #ffffff, #f1f5f9);
+            border: 3px solid #3b82f6;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+            color: #1f2937;
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
+            animation: cardSlide 0.5s ease-out;
+            position: relative;
+        }
+        .played-card.spade { color: #000000; }
+        .played-card.heart { color: #dc2626; }
+        .played-card.diamond { color: #dc2626; }
+        .played-card.club { color: #000000; }
+        .played-card.winner {
+            border-color: #10b981;
+            background: linear-gradient(145deg, #d1fae5, #a7f3d0);
+            box-shadow: 0 8px 25px rgba(16, 185, 129, 0.6);
+            transform: scale(1.1);
+        }
+        .played-card::after {
+            content: attr(data-player);
+            position: absolute;
+            bottom: -25px;
+            font-size: 0.8rem;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+        @keyframes cardSlide {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        @keyframes cardDisappear {
+            to {
+                transform: scale(0);
+                opacity: 0;
+            }
+        }
+        .trick-result {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(59, 130, 246, 0.9);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎮 Call Break</h1>
+            <p>Professional 2-Player Card Game</p>
+        </div>
+    
+    <div class="game-info">
+        <div class="round-info">
+            <div>
+                <span id="roundTitle">Round 1 of 5</span>
+                <span id="gamePhase">- Bidding Phase</span>
+            </div>
+            <div>
+                <label for="botLevel">Bot Difficulty:</label>
+                <select id="botLevel" onchange="updateBotLevel()">
+                    <option value="easy">Easy (1-3)</option>
+                    <option value="medium" selected>Medium (3-5)</option>
+                    <option value="hard">Hard (2-8)</option>
+                </select>
+            </div>
+        </div>
+        <div class="score">
+            Player Score: <span id="playerScore">0</span> | Bot Score: <span id="botScore">0</span>
+        </div>
+    </div>
+
+    <div class="game-container">
+        <div class="trick-area" id="trickArea">
+            <div style="color: #64748b; font-style: italic;">Cards will appear here during tricks</div>
+        </div>
+    </div>
+
+    <div class="game-container">
+        <div class="players">
+            <div class="player">
+                <h3>You</h3>
+                <div>
+                    <label>Your Bid: </label>
+                    <input type="number" id="playerBid" class="bid-input" min="1" max="13" value="1">
+                    <button onclick="submitBid()" id="bidBtn">Submit Bid</button>
+                </div>
+                <div>Bid: <span id="playerBidDisplay">-</span></div>
+                <div class="hand" id="playerHand"></div>
+            </div>
+            
+            <div class="player">
+                <h3>Bot</h3>
+                <div>Bid: <span id="botBidDisplay">-</span></div>
+                <div class="hand" id="botHand"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="game-container">
+        <h3>Trick Records</h3>
+        <table class="trick-table" id="trickTable">
+            <thead>
+                <tr>
+                    <th>Trick</th>
+                    <th>Leader</th>
+                    <th>Your Card</th>
+                    <th>Bot Card</th>
+                    <th>Winner</th>
+                </tr>
+            </thead>
+            <tbody id="trickTableBody">
+            </tbody>
+        </table>
+        <button onclick="startNewGame()">New Game</button>
+        <button onclick="nextRound()" id="nextRoundBtn" disabled>Next Round</button>
+    </div>
+
+        <div id="results"></div>
+    </div>
+
+    <script src="bot.js"></script>
+    <script>
+        let currentRound = 1;
+        let botDifficulty = 'medium';
+        let playerHand = [];
+        let botHand = [];
+        let playerBid = 0;
+        let botBid = 0;
+        let playerScore = 0;
+        let botScore = 0;
+        let gamePhase = 'bidding'; // 'bidding', 'playing', 'trick'
+        let currentTrick = 1;
+        let playerTricks = 0;
+        let botTricks = 0;
+        let selectedCard = null;
+        let trickCards = { player: null, bot: null };
+        let trickRecords = [];
+        let currentLeader = 'player'; // Track who leads the trick
+        let leadCard = null; // Track the leading card for suit following
+
+        function updateBotLevel() {
+            botDifficulty = document.getElementById('botLevel').value;
+            // Immediately shuffle cards when bot level changes
+            dealCards();
+        }
+
+        function displayHand(cards, containerId, clickable = false) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            
+            // Sort cards in sequence: C, D, H, S with each suit in increasing order
+            const suitOrder = { 'C': 1, 'D': 2, 'H': 3, 'S': 4 };
+            const rankOrder = { '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, '10': 10, 'J': 11, 'Q': 12, 'K': 13, 'A': 14 };
+            
+            const sortedCards = [...cards].sort((a, b) => {
+                if (suitOrder[a.suit] !== suitOrder[b.suit]) {
+                    return suitOrder[a.suit] - suitOrder[b.suit];
+                }
+                return rankOrder[a.rank] - rankOrder[b.rank];
+            });
+            
+            sortedCards.forEach((card) => {
+                const cardElement = document.createElement('div');
+                cardElement.className = `card ${getSuitClass(card.suit)}`;
+                cardElement.textContent = `${card.rank}${card.suit}`;
+                if (clickable) {
+                    cardElement.onclick = () => selectCardByValue(card);
+                }
+                container.appendChild(cardElement);
+            });
+        }
+
+        function getSuitClass(suit) {
+            const suitMap = {
+                'S': 'spade',
+                'H': 'heart', 
+                'D': 'diamond',
+                'C': 'club'
+            };
+            return suitMap[suit] || '';
+        }
+
+        function selectCardByValue(card) {
+            if (gamePhase === 'playing') {
+                const cards = document.querySelectorAll('#playerHand .card');
+                cards.forEach(cardEl => cardEl.classList.remove('selected'));
+                
+                // Find and highlight the clicked card
+                cards.forEach(cardEl => {
+                    if (cardEl.textContent === `${card.rank}${card.suit}`) {
+                        cardEl.classList.add('selected');
+                    }
+                });
+                
+                selectedCard = card;
+            }
+        }
+
+        function dealCards() {
+            // Generate balanced hands for both players based on difficulty
+            const hands = generateBalancedHands(botDifficulty);
+            playerHand = hands.playerHand;
+            botHand = hands.botHand;
+            
+            displayHand(playerHand, 'playerHand', true);
+            displayBotHand(botHand, 'botHand');
+        }
+        
+        function displayBotHand(cards, containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            
+            // Sort bot cards in same sequence for consistency
+            const suitOrder = { 'C': 1, 'D': 2, 'H': 3, 'S': 4 };
+            const rankOrder = { '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, '10': 10, 'J': 11, 'Q': 12, 'K': 13, 'A': 14 };
+            
+            const sortedCards = [...cards].sort((a, b) => {
+                if (suitOrder[a.suit] !== suitOrder[b.suit]) {
+                    return suitOrder[a.suit] - suitOrder[b.suit];
+                }
+                return rankOrder[a.rank] - rankOrder[b.rank];
+            });
+            
+            sortedCards.forEach((card, index) => {
+                const cardElement = document.createElement('div');
+                cardElement.className = `card ${getSuitClass(card.suit)}`;
+                cardElement.textContent = `${card.rank}${card.suit}`;
+                container.appendChild(cardElement);
+            });
+        }
+
+        function submitBid() {
+            playerBid = parseInt(document.getElementById('playerBid').value);
+            botBid = getBotBid(botHand, botDifficulty);
+            
+            document.getElementById('playerBidDisplay').textContent = playerBid;
+            document.getElementById('botBidDisplay').textContent = botBid;
+            document.getElementById('bidBtn').disabled = true;
+            document.getElementById('gamePhase').textContent = '- Playing Tricks';
+            
+            gamePhase = 'playing';
+            currentTrick = 1;
+            playerTricks = 0;
+            botTricks = 0;
+            
+            // Add play card button
+            const playBtn = document.createElement('button');
+            playBtn.id = 'playBtn';
+            playBtn.textContent = 'Play Card';
+            playBtn.onclick = playTrick;
+            document.querySelector('.player').appendChild(playBtn);
+            
+            // If bot leads, automatically play bot's card
+            if (currentLeader === 'bot') {
+                setTimeout(() => {
+                    startBotLead();
+                }, 500);
+            }
+        }
+
+        function playTrick() {
+            if (currentLeader === 'player') {
+                playPlayerLeadTrick();
+            } else {
+                playBotLeadTrick();
+            }
+        }
+        
+        function validatePlayerCard(playerCard, leadCard) {
+            return validateCardPlay(playerHand, playerCard, leadCard);
+        }
+        
+        function playPlayerLeadTrick() {
+            if (!selectedCard) {
+                alert('Please select a card to play!');
+                return;
+            }
+            
+            const playerCard = selectedCard;
+            leadCard = playerCard; // Player leads, so this is the lead card
+            
+            const cardIndex = playerHand.findIndex(c => c.suit === playerCard.suit && c.rank === playerCard.rank);
+            playerHand.splice(cardIndex, 1);
+            
+            const botCard = getBotCard(botHand, playerCard, botDifficulty, null, false);
+            
+            // Debug: Show bot's decision
+            console.log(`Player played: ${playerCard.rank}${playerCard.suit}`);
+            console.log(`Bot has same suit cards:`, botHand.filter(c => c.suit === playerCard.suit));
+            console.log(`Bot chose: ${botCard.rank}${botCard.suit}`);
+            
+            const botCardIndex = botHand.findIndex(card => 
+                card.suit === botCard.suit && card.rank === botCard.rank
+            );
+            botHand.splice(botCardIndex, 1);
+            
+            finishTrick(playerCard, botCard, 'player');
+        }
+        
+        function startBotLead() {
+            // Bot plays first automatically
+            const botCard = getBotCard(botHand, null, botDifficulty, null, true);
+            leadCard = botCard; // Bot leads, so this is the lead card
+            
+            const botCardIndex = botHand.findIndex(card => 
+                card.suit === botCard.suit && card.rank === botCard.rank
+            );
+            botHand.splice(botCardIndex, 1);
+            
+            // Show bot's card in center immediately
+            const trickArea = document.getElementById('trickArea');
+            trickArea.innerHTML = `
+                <div class="trick-result">Bot leads with ${botCard.rank}${botCard.suit}</div>
+                <div class="played-card ${getSuitClass(botCard.suit)}" data-player="Bot">${botCard.rank}${botCard.suit}</div>
+                <div style="color: #64748b; font-style: italic;">Select your card to follow...</div>
+            `;
+            
+            const suitName = getSuitName(botCard.suit);
+            document.getElementById('gamePhase').textContent = 
+                `- Bot leads with ${botCard.rank}${botCard.suit}! You must follow ${suitName} if you have any.`;
+            
+            // Update the existing play button function for player response
+            const playBtn = document.getElementById('playBtn');
+            if (playBtn) {
+                playBtn.onclick = function() {
+                    if (!selectedCard) {
+                        alert('Please select your card to follow bot\'s lead!');
+                        return;
+                    }
+                    
+                    const playerCard = selectedCard;
+                    
+                    // Validate suit following
+                    if (!validatePlayerCard(playerCard, leadCard)) {
+                        const suitName = getSuitName(leadCard.suit);
+                        alert(`You must follow suit! Bot played ${suitName}, you must play ${suitName} if you have any.`);
+                        return;
+                    }
+                    
+                    const cardIndex = playerHand.findIndex(c => c.suit === playerCard.suit && c.rank === playerCard.rank);
+                    playerHand.splice(cardIndex, 1);
+                    
+                    finishTrick(playerCard, botCard, 'bot');
+                };
+            }
+        }
+        
+        function playBotLeadTrick() {
+            // This function is no longer used - replaced by startBotLead
+        }
+        
+        function finishTrick(playerCard, botCard, leader) {
+            // Reset lead card for next trick
+            leadCard = null;
+            
+            // Determine winner and set next leader
+            const winner = compareCards(playerCard, botCard) > 0 ? 'player' : 'bot';
+            if (winner === 'player') {
+                playerTricks++;
+                currentLeader = 'player';
+            } else {
+                botTricks++;
+                currentLeader = 'bot';
+            }
+            
+            // Show both cards with winner highlight
+            showTrickCards(playerCard, botCard, winner);
+            
+            // Add to trick records
+            trickRecords.push({
+                trick: currentTrick,
+                playerCard: `${playerCard.rank}${playerCard.suit}`,
+                botCard: `${botCard.rank}${botCard.suit}`,
+                winner: winner === 'player' ? 'You' : 'Bot',
+                leader: leader === 'player' ? 'You led' : 'Bot led'
+            });
+            
+            // Update trick table
+            updateTrickTable();
+            
+            // Wait 1.5 seconds, then update scores and clear cards
+            setTimeout(() => {
+                document.getElementById('gamePhase').textContent += ` (P:${playerTricks} B:${botTricks})`;
+                
+                setTimeout(() => {
+                    clearTrickCards();
+                    
+                    currentTrick++;
+                    selectedCard = null;
+                    
+                    if (currentTrick > 13) {
+                        completeRound();
+                    } else {
+                        displayHand(playerHand, 'playerHand', true);
+                        displayBotHand(botHand, 'botHand');
+                        
+                        setTimeout(() => {
+                            // Remove any existing buttons
+                            const oldBtn = document.getElementById('playBtn');
+                            if (oldBtn) oldBtn.remove();
+                            
+                            // Add play card button
+                            const playBtn = document.createElement('button');
+                            playBtn.id = 'playBtn';
+                            playBtn.textContent = 'Play Card';
+                            playBtn.onclick = playTrick;
+                            document.querySelector('.player').appendChild(playBtn);
+                            
+                            if (currentLeader === 'bot') {
+                                document.getElementById('gamePhase').textContent = 
+                                    `- Trick ${currentTrick}: Bot will lead...`;
+                                
+                                // Bot automatically leads after 500ms
+                                setTimeout(() => {
+                                    startBotLead();
+                                }, 500);
+                            } else {
+                                document.getElementById('gamePhase').textContent = 
+                                    `- Trick ${currentTrick}: You lead! Select a card to play.`;
+                            }
+                        }, 300);
+                    }
+                }, 1000);
+            }, 1500);
+        }
+        
+        function showTrickCards(playerCard, botCard, winner) {
+            const trickArea = document.getElementById('trickArea');
+            trickArea.innerHTML = '';
+            
+            // Create player card
+            const playerCardEl = document.createElement('div');
+            playerCardEl.className = `played-card ${getSuitClass(playerCard.suit)} ${winner === 'player' ? 'winner' : ''}`;
+            playerCardEl.textContent = `${playerCard.rank}${playerCard.suit}`;
+            playerCardEl.setAttribute('data-player', 'You');
+            
+            // Create bot card
+            const botCardEl = document.createElement('div');
+            botCardEl.className = `played-card ${getSuitClass(botCard.suit)} ${winner === 'bot' ? 'winner' : ''}`;
+            botCardEl.textContent = `${botCard.rank}${botCard.suit}`;
+            botCardEl.setAttribute('data-player', 'Bot');
+            
+            // Create result text
+            const resultEl = document.createElement('div');
+            resultEl.className = 'trick-result';
+            resultEl.textContent = `Trick ${currentTrick}: ${winner === 'player' ? 'You Win!' : 'Bot Wins!'}`;
+            
+            trickArea.appendChild(resultEl);
+            trickArea.appendChild(playerCardEl);
+            trickArea.appendChild(botCardEl);
+            
+            // Update game phase
+            const leaderText = currentLeader === 'player' ? 'You led' : 'Bot led';
+            document.getElementById('gamePhase').textContent = 
+                `- ${leaderText} | ${winner === 'player' ? 'You' : 'Bot'} wins trick ${currentTrick}!`;
+        }
+        
+        function clearTrickCards() {
+            const trickArea = document.getElementById('trickArea');
+            const cards = trickArea.querySelectorAll('.played-card');
+            
+            cards.forEach(card => {
+                card.style.animation = 'cardDisappear 0.5s ease-in forwards';
+            });
+            
+            setTimeout(() => {
+                trickArea.innerHTML = '<div style="color: #64748b; font-style: italic;">Cards will appear here during tricks</div>';
+            }, 500);
+        }
+        
+        function updateTrickTable() {
+            const tbody = document.getElementById('trickTableBody');
+            tbody.innerHTML = '';
+            
+            trickRecords.forEach(record => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${record.trick}</td>
+                    <td>${record.leader}</td>
+                    <td>${record.playerCard}</td>
+                    <td>${record.botCard}</td>
+                    <td class="winner">${record.winner}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        function clearTrickCards() {
+            // Clear any trick display
+        }
+        
+        function completeRound() {
+            // Correct Call Break scoring system
+            let playerRoundScore = 0;
+            let botRoundScore = 0;
+            
+            if (playerTricks >= playerBid) {
+                // Made bid: bid points + 0.1 per extra trick
+                playerRoundScore = playerBid + (playerTricks - playerBid) * 0.1;
+            } else {
+                // Failed bid: negative bid points
+                playerRoundScore = -playerBid;
+            }
+            
+            if (botTricks >= botBid) {
+                // Made bid: bid points + 0.1 per extra trick
+                botRoundScore = botBid + (botTricks - botBid) * 0.1;
+            } else {
+                // Failed bid: negative bid points
+                botRoundScore = -botBid;
+            }
+            
+            playerScore += playerRoundScore;
+            botScore += botRoundScore;
+            
+            document.getElementById('playerScore').textContent = playerScore.toFixed(1);
+            document.getElementById('botScore').textContent = botScore.toFixed(1);
+            
+            // Show round results
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML += `
+                <div class="game-container">
+                    <h4>Round ${currentRound} Results</h4>
+                    <p>You: Bid ${playerBid}, Made ${playerTricks}, Score: ${playerRoundScore.toFixed(1)}</p>
+                    <p>Bot: Bid ${botBid}, Made ${botTricks}, Score: ${botRoundScore.toFixed(1)}</p>
+                </div>
+            `;
+            
+            // Remove play button
+            const playBtn = document.getElementById('playBtn');
+            if (playBtn) playBtn.remove();
+            
+            document.getElementById('nextRoundBtn').disabled = false;
+            
+            if (currentRound >= 5) {
+                endGame();
+            }
+        }
+
+        function nextRound() {
+            if (currentRound < 5) {
+                currentRound++;
+                document.getElementById('roundTitle').textContent = `Round ${currentRound} of 5`;
+                document.getElementById('gamePhase').textContent = '- Bidding Phase';
+                
+                // Reset for next round - fresh start
+                gamePhase = 'bidding';
+                selectedCard = null;
+                trickRecords = [];
+                playerTricks = 0;
+                botTricks = 0;
+                currentTrick = 1;
+                currentLeader = 'player';
+                
+                // Reset UI
+                document.getElementById('bidBtn').disabled = false;
+                document.getElementById('nextRoundBtn').disabled = true;
+                document.getElementById('playerBidDisplay').textContent = '-';
+                document.getElementById('botBidDisplay').textContent = '-';
+                document.getElementById('playerBid').value = '1';
+                document.getElementById('trickTableBody').innerHTML = '';
+                
+                // Clear trick area
+                document.getElementById('trickArea').innerHTML = '<div style="color: #64748b; font-style: italic;">Cards will appear here during tricks</div>';
+                
+                // Deal fresh shuffled cards
+                dealCards();
+            }
+        }
+
+        function endGame() {
+            const winner = playerScore > botScore ? 'You Win!' : 
+                          botScore > playerScore ? 'Bot Wins!' : 'It\'s a Tie!';
+            
+            document.getElementById('results').innerHTML += `
+                <div class="game-container">
+                    <h2>Game Over!</h2>
+                    <h3>${winner}</h3>
+                    <p>Final Score - You: ${playerScore.toFixed(1)}, Bot: ${botScore.toFixed(1)}</p>
+                </div>
+            `;
+            
+            document.getElementById('nextRoundBtn').disabled = true;
+        }
+
+        function startNewGame() {
+            currentRound = 1;
+            playerScore = 0;
+            botScore = 0;
+            gamePhase = 'bidding';
+            
+            document.getElementById('roundTitle').textContent = 'Round 1 of 5';
+            document.getElementById('gamePhase').textContent = '- Bidding Phase';
+            document.getElementById('playerScore').textContent = '0.0';
+            document.getElementById('botScore').textContent = '0.0';
+            document.getElementById('playerBidDisplay').textContent = '-';
+            document.getElementById('botBidDisplay').textContent = '-';
+            document.getElementById('playerBid').value = '1';
+            document.getElementById('bidBtn').disabled = false;
+            document.getElementById('nextRoundBtn').disabled = true;
+            document.getElementById('results').innerHTML = '';
+            document.getElementById('trickTableBody').innerHTML = '';
+            trickRecords = [];
+            
+            dealCards();
+        }
+
+        // Initialize game
+        startNewGame();
+    </script>
+</body>
+</html>
